@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.25.0](https://github.com/aschey/stream-download-rs/compare/stream-download-v0.24.7..stream-download-v0.25.0) - 2026-11-29
+
+### Features
+
+- [**breaking**] Support dynamic content length for post-processed streams ([#304](https://github.com/aschey/stream-download-rs/issues/304)) - ([31587be](https://github.com/aschey/stream-download-rs/commit/31587bec0dc92a2dfdb2dc03180eee4a6bfb3c09))
+
+
 ## [0.24.7](https://github.com/aschey/stream-download-rs/compare/stream-download-v0.24.6..stream-download-v0.24.7) - 2026-11-24
 
 ### Bug Fixes
