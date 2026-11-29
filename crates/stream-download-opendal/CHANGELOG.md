@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.13.0](https://github.com/aschey/stream-download-rs/compare/stream-download-opendal-v0.12.3..stream-download-opendal-v0.13.0) - 2026-11-29
+
+### Features
+
+- [**breaking**] Support dynamic content length for post-processed streams ([#304](https://github.com/aschey/stream-download-rs/issues/304)) - ([31587be](https://github.com/aschey/stream-download-rs/commit/31587bec0dc92a2dfdb2dc03180eee4a6bfb3c09))
+
+
 ## [0.12.3](https://github.com/aschey/stream-download-rs/compare/stream-download-opendal-v0.12.2..stream-download-opendal-v0.12.3) - 2026-11-24
 
 ### Miscellaneous Tasks
