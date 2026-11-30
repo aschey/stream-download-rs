@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.13.1](https://github.com/aschey/stream-download-rs/compare/stream-download-opendal-v0.13.0..stream-download-opendal-v0.13.1) - 2026-11-30
+
+### Miscellaneous Tasks
+
+- Updated the following local packages: stream-download - ([0000000](https://github.com/aschey/stream-download-rs/commit/0000000))
+
+
 ## [0.13.0](https://github.com/aschey/stream-download-rs/compare/stream-download-opendal-v0.12.3..stream-download-opendal-v0.13.0) - 2026-11-29
 
 ### Features
