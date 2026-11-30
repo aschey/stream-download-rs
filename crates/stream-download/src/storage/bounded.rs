@@ -99,6 +99,7 @@ where
         let reader = BoundedStorageReader {
             inner: reader,
             shared_info: shared_info.clone(),
+            max_read_size: self.buffer_size,
         };
         let writer = BoundedStorageWriter {
             inner: writer,
@@ -137,6 +138,10 @@ where
     #[educe(Debug = false)]
     inner: T,
     shared_info: Arc<AssertUnwindSafe<Mutex<SharedInfo>>>,
+    // The buffer size requested by the user. This may be larger than the allocated size if the
+    // content length is smaller than the requested size, in which case the whole stream fits
+    // into the buffer and larger reads are fine.
+    max_read_size: usize,
 }
 
 impl<T> Read for BoundedStorageReader<T>
@@ -147,13 +152,13 @@ where
     fn read(&mut self, buf: &mut [u8]) -> io::Result<usize> {
         let mut shared_info = self.shared_info.lock();
 
-        if buf.len() > shared_info.size {
+        if buf.len() > self.max_read_size {
             return Err(io::Error::new(
                 io::ErrorKind::InvalidInput,
                 format!(
                     "read size {} is greater than buffer size {}",
                     buf.len(),
-                    shared_info.size
+                    self.max_read_size
                 ),
             ));
         }

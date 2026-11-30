@@ -339,6 +339,39 @@ fn error_on_large_bounded_read() {
     });
 }
 
+#[rstest]
+fn bounded_read_larger_than_content_length(
+    #[values(get_file_buf().len() + 1, 512 * 1024)] read_size: usize,
+) {
+    SERVER_RT.block_on(async move {
+        // The buffer size is larger than the file, so the storage is sized to the content length.
+        let mut reader = StreamDownload::new_http(
+            format!("http://{}/music.mp3", server_addr())
+                .parse()
+                .unwrap(),
+            BoundedStorageProvider::new(MemoryStorageProvider, (512 * 1024).try_into().unwrap()),
+            Settings::default(),
+        )
+        .await
+        .unwrap();
+
+        spawn_blocking(move || {
+            let mut buf = Vec::new();
+            let mut temp_buf = vec![0; read_size];
+            loop {
+                let read_len = reader.read(&mut temp_buf).unwrap();
+                if read_len == 0 {
+                    break;
+                }
+                buf.extend(&temp_buf[..read_len]);
+            }
+            compare(get_file_buf(), buf);
+        })
+        .await
+        .unwrap();
+    });
+}
+
 #[test]
 fn error_on_large_bounded_seek() {
     SERVER_RT.block_on(async move {
