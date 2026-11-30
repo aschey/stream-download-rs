@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.25.1](https://github.com/aschey/stream-download-rs/compare/stream-download-v0.25.0..stream-download-v0.25.1) - 2026-11-30
+
+### Bug Fixes
+
+- Allow bounded reads larger than a known content length ([#307](https://github.com/aschey/stream-download-rs/issues/307)) - ([6b1804f](https://github.com/aschey/stream-download-rs/commit/6b1804f1220dca99839d9935bd0fa88d256117aa))
+
+
 ## [0.25.0](https://github.com/aschey/stream-download-rs/compare/stream-download-v0.24.7..stream-download-v0.25.0) - 2026-11-29
 
 ### Features
