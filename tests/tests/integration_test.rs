@@ -1469,6 +1469,35 @@ async fn async_read_file() {
     .unwrap();
 }
 
+#[tokio::test]
+async fn read_after_seek_past_end_with_unknown_length() {
+    let data = get_file_buf();
+    // An AsyncRead source has no known content length, so seeks past the end aren't clamped.
+    let mut reader = StreamDownload::new_async_read(
+        AsyncReadStreamParams::new(std::io::Cursor::new(data.clone())),
+        MemoryStorageProvider,
+        Settings::default(),
+    )
+    .await
+    .unwrap();
+
+    spawn_blocking(move || {
+        let mut buf = Vec::new();
+        reader.read_to_end(&mut buf).unwrap();
+        compare(data.clone(), buf);
+
+        let seek_position = data.len() as u64 + 100;
+        assert_eq!(
+            seek_position,
+            reader.seek(SeekFrom::Start(seek_position)).unwrap()
+        );
+        let mut buf = [0; 1024];
+        assert_eq!(0, reader.read(&mut buf).unwrap());
+    })
+    .await
+    .unwrap();
+}
+
 // On Windows, passing raw byte streams between pipes without the shell messing with the encoding
 // only works in very specific circumstances.
 // Invoking cmd rather than pwsh or powershell is the only thing that seems to work here.
