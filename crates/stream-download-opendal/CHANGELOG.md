@@ -2,7 +2,7 @@
 
 All notable changes to this project will be documented in this file.
 
-## [0.13.2](https://github.com/aschey/stream-download-rs/compare/stream-download-opendal-v0.13.1..stream-download-opendal-v0.13.2) - 2026-12-12
+## [0.14.0](https://github.com/aschey/stream-download-rs/compare/stream-download-opendal-v0.13.1..stream-download-opendal-v0.14.0) - 2026-12-12
 
 ### Miscellaneous Tasks
 
