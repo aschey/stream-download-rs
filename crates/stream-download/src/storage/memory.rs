@@ -60,10 +60,14 @@ impl Read for MemoryStorage {
     fn read(&mut self, buf: &mut [u8]) -> io::Result<usize> {
         let inner = self.inner.read();
 
-        let available_len =
-            (inner.len().saturating_sub(self.position)).min(self.written.load(Ordering::SeqCst));
-        let read_len = available_len.min(buf.len());
-        buf[..read_len].copy_from_slice(&inner[self.position..self.position + read_len]);
+        // The position can be past the end of the buffer after seeking beyond the end of a stream
+        // with an unknown length.
+        let available = inner.get(self.position..).unwrap_or_default();
+        let read_len = available
+            .len()
+            .min(self.written.load(Ordering::SeqCst))
+            .min(buf.len());
+        buf[..read_len].copy_from_slice(&available[..read_len]);
         self.position += read_len;
         Ok(read_len)
     }
