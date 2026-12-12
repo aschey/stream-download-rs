@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.25.2](https://github.com/aschey/stream-download-rs/compare/stream-download-v0.25.1..stream-download-v0.25.2) - 2026-12-12
+
+### Bug Fixes
+
+- Return EOF from MemoryStorage reads past the end of the buffer ([#310](https://github.com/aschey/stream-download-rs/issues/310)) - ([299ba5e](https://github.com/aschey/stream-download-rs/commit/299ba5e853e59f025c37d2bb80801c96764a6eef))
+
+
 ## [0.25.1](https://github.com/aschey/stream-download-rs/compare/stream-download-v0.25.0..stream-download-v0.25.1) - 2026-11-30
 
 ### Bug Fixes
