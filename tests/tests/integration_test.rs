@@ -1,14 +1,21 @@
 use std::collections::VecDeque;
+use std::convert::Infallible;
 use std::io::{Read, Seek, SeekFrom};
 use std::num::NonZeroUsize;
 use std::panic::{RefUnwindSafe, UnwindSafe};
 use std::pin::Pin;
+use std::sync::Arc;
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::task::{Context, Poll};
 use std::time::Duration;
 use std::{fs, io};
 
+use axum::Router;
+use axum::body::Body;
+use axum::http::StatusCode;
+use axum::response::IntoResponse;
 use bytes::Bytes;
-use futures_util::Stream;
+use futures_util::{Stream, StreamExt};
 use opendal::{Operator, services};
 use rstest::rstest;
 use setup::{
@@ -783,6 +790,58 @@ fn retry_stuck_download(
         .unwrap();
 
         handle.await.unwrap();
+    });
+}
+
+/// The server doesn't support range requests, so reconnecting requests the whole URL again.
+#[rstest]
+fn failed_reconnect_is_retried() {
+    SERVER_RT.block_on(async move {
+        let requests = Arc::new(AtomicUsize::new(0));
+        let router = Router::new().fallback(move || {
+            let request = requests.fetch_add(1, Ordering::SeqCst);
+            async move {
+                let chunk = |data: &'static str| {
+                    futures_util::stream::iter([Ok::<_, Infallible>(Bytes::from(data))])
+                };
+                match request {
+                    // Send some data and then hang
+                    0 => Body::from_stream(chunk("first ").chain(futures_util::stream::pending()))
+                        .into_response(),
+                    1 => (StatusCode::SERVICE_UNAVAILABLE, "unavailable").into_response(),
+                    _ => Body::from_stream(chunk("second")).into_response(),
+                }
+            }
+        });
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let addr = listener.local_addr().unwrap();
+        tokio::spawn(async move { axum::serve(listener, router).await.unwrap() });
+
+        let reconnects = Arc::new(AtomicUsize::new(0));
+        let reconnects_ = reconnects.clone();
+        let mut reader = StreamDownload::new_http(
+            format!("http://{addr}").parse().unwrap(),
+            MemoryStorageProvider,
+            Settings::default()
+                .prefetch_bytes(0)
+                .retry_timeout(Duration::from_millis(500))
+                .on_reconnect(move |_, _| {
+                    reconnects_.fetch_add(1, Ordering::SeqCst);
+                }),
+        )
+        .await
+        .unwrap();
+
+        let content = spawn_blocking(move || {
+            let mut buf = String::new();
+            reader.read_to_string(&mut buf).unwrap();
+            buf
+        })
+        .await
+        .unwrap();
+
+        assert_eq!("first second", content);
+        assert_eq!(1, reconnects.load(Ordering::SeqCst));
     });
 }
 

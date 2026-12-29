@@ -455,13 +455,15 @@ where
         // We already know there's a network issue if we're attempting a reconnect.
         // A retry policy on the client may cause an exponential backoff to be triggered here, so
         // we'll cap the reconnect time to prevent additional delays between reconnect attempts.
-        let reconnect_pos = tokio::time::timeout(self.retry_timeout, stream.reconnect(pos)).await;
-        if reconnect_pos
-            .inspect_err(|e| warn!("error attempting to reconnect: {e:?}"))
-            .is_ok()
-            && let Some(on_reconnect) = &mut self.on_reconnect
-        {
-            on_reconnect(stream, &self.cancellation_token);
+        match tokio::time::timeout(self.retry_timeout, stream.reconnect(pos)).await {
+            Ok(Ok(())) => {
+                if let Some(on_reconnect) = &mut self.on_reconnect {
+                    on_reconnect(stream, &self.cancellation_token);
+                }
+            }
+            // Not fatal, we'll try again if the next chunk times out as well.
+            Ok(Err(e)) => warn!("error attempting to reconnect: {e:?}"),
+            Err(_) => warn!("timed out attempting to reconnect"),
         }
 
         Ok(())
