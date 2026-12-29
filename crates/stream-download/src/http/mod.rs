@@ -274,6 +274,21 @@ impl<C: Client> HttpStream<C> {
             None => false,
         }
     }
+
+    /// Turns an unsuccessful response into an error so its body isn't treated as stream content.
+    async fn check_response(
+        &self,
+        response: C::Response,
+        message: &str,
+    ) -> io::Result<C::Response> {
+        match response.into_result() {
+            Ok(response) => Ok(response),
+            Err(e) => {
+                let error = e.decode_error().await;
+                Err(io::Error::other(error)).wrap_err(&format!("{message} {}", self.url))
+            }
+        }
+    }
 }
 
 impl<C: Client> Stream for HttpStream<C> {
@@ -326,16 +341,9 @@ impl<C: Client> SourceStream for HttpStream<C> {
             "HTTP request finished"
         );
 
-        let response = match response.into_result() {
-            Ok(response) => Ok(response),
-            Err(e) => {
-                let error = e.decode_error().await;
-                Err(io::Error::other(error)).wrap_err(&format!(
-                    "error getting HTTP range response from {}",
-                    self.url
-                ))
-            }
-        }?;
+        let response = self
+            .check_response(response, "error getting HTTP range response from")
+            .await?;
         self.stream = Box::new(response.stream());
         debug!("done seeking");
         Ok(())
@@ -351,6 +359,9 @@ impl<C: Client> SourceStream for HttpStream<C> {
                 .await
                 .map_err(|e| io::Error::other(e.to_string()))
                 .wrap_err(&format!("error sending HTTP request to {}", self.url))?;
+            let response = self
+                .check_response(response, "error getting HTTP response from")
+                .await?;
             self.stream = Box::new(response.stream());
             Ok(())
         }
